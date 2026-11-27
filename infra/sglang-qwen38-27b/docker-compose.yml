@@ -22,7 +22,7 @@ services:
 
     gpus:
       - driver: nvidia
-        device_ids: ["1"]
+        device_ids: ["2", "3"]
         capabilities: [gpu]
 
     command:
@@ -42,7 +42,7 @@ services:
 
       # Single A800; reserve enough memory for both the target and MTP state caches.
       - --tp
-      - "1"
+      - "2"
 
       # dtype
       - --dtype
@@ -56,6 +56,11 @@ services:
       # Per-GPU budget; embedding runs separately on GPU 0.
       - --mem-fraction-static
       - "0.90"
+      # Shift idle attention KV cache memory into Mamba state slots to raise max_running_requests.
+      - --mamba-full-memory-ratio
+      - "4.0"
+      - --max-running-requests
+      - "96"
 
       # API 模型名称
       - --served-model-name
