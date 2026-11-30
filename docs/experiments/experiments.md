@@ -6,8 +6,53 @@
 
 + E0. 前期 Decision Model 敏感性与小切片诊断（已完成）：experiments/semceb-dm/，文档见 [选择顺序与键敏感性](2026-11-20-gemini-decision-choice-order-and-key-sensitivity.md) 与 [小切片诊断目录](semceb-dm-small-slice-diagnostic/)
 + E1. SemStats × SemCEB (sf1000 纯文本) 基线复现（已完成）：experiments/semstats-semceb-sf1000/，文档见 [RESULTS_ANALYSIS.md](../../experiments/semstats-semceb-sf1000/RESULTS_ANALYSIS.md) 与 [PROMPT_DESIGN.md](../../experiments/semstats-semceb-sf1000/PROMPT_DESIGN.md)
-+ E2. SemCEB 同源逐行/逐对自标注 (Qwen3.8-27B)（规划中）：待建（拟 experiments/e02-semceb-oracle/）
-+ E3. Decision Model 全量逐行/逐对打分与标注（规划中）：待定（复用 E2 切片主键）
++ E2. SemCEB 同源逐行/逐对自标注 (Qwen3.8-27B)（运行中）：experiments/e02-semceb-oracle/
++ E3. Decision Model 语义连接 Primitive 方案成本与质量对比（规划中）：待建（优先基于 `gemini-decision-1`）
++ E4. Decision Model 全量逐行/逐对打分与标注（待定）：待定（复用 E2 切片主键，见下文 E2 补）
+
+---
+
+## E3. Decision Model 语义连接 Primitive 方案成本与质量对比
+
+用途：在 Semantic Join 场景下，系统对比 Decision Model 各种 primitive 使用与组织方案的实际成本和质量表现，摸清不同任务结构与分组规模下的成本曲线及失效边界，为后续“执行顺序 × 调用组织”的联合优化算法提供实测代价模型与可行性支撑（对应 [框架讨论](../discussions/2026-11-24-dm-semantic-query-optimization-framework.md) 阶段一与假设 H1）。
+
+模型：优先使用云端 `gemini-decision-1`（`https://generativelanguage.googleapis.com/v1beta/decisions`，已验证支持 `noul`、`choice`（至多 255 选项）与单请求多问题 `questions` 扇出（至多 1,000 题）；`score` 接口契约待核验）；后续视需要横向扩展至本地 `Kev-9B` / `AnyJev (Tacit-9B)`。
+
+实验目录：待建
+
+结果汇报：待完成
+
+### 1. 候选 Primitive 使用方案（待细化）
+
+围绕语义连接 $R \bowtie_P S$，重点规划并对比以下几类调用组织方式（具体提示词布局、分组规模 $k$ 与回退策略待进一步研究后冻结）：
+
+1. **P0. 独立逐对基线（Pointwise `noul`）**：每对 $(r, s)$ 单独构造一次 `noul` 请求，作为成本与内部一致性的基准参照。
+2. **P1. 共享上下文扇出（Shared-Left Fan-out `noul`）**：单次请求将左表记录 $r$ 放入共享输入，在 `questions` 中并发挂载 $k$ 个右表候选 $s_1, \ldots, s_k$ 的 `noul` 判断，测算随 $k$ 变化的 token 节省、延迟与精度稳定性。
+3. **P2. 联合配置打包（Joint-Configuration `choice`）**：将 $k$ 个配对的二元真假组合编码为 $2^k$ 个互斥选项，通过单次 `choice` 分布边缘化还原各配对概率，验证小 $k$（如 $k \in \{2, 3, 4\}$）下的净收益与选项膨胀拐点。
+4. **P3. 块级 / 集合级筛查与路由（Setwise / Block `choice` + 回退 `noul`）**：面向低选择率连接，先对一组候选 $(r, \{s_1, \ldots, s_k\})$ 做块状态判断或粗筛（如是否存在匹配），命中后再以 `noul` 核验；重点度量漏检率（FN）与上下文干扰。
+5. **P4. 单侧分解 / 有序标尺（`score` 或单侧 `choice` + 兼容矩阵）**：针对满足特定语义结构的谓词（如可比较的有序关系、可解耦角色的属性适配关系），检验 $O(n+m)$ 行级表示叠加同桶/残余核验的真实端到端成本。
+
+### 2. 查询与数据切片（待冻结）
+
+- **主键与渲染对齐**：严格复用 E2 的数据切片主键 `(query_id, left_doc_id, right_doc_id)` 与字段隔离、去 JSON 外壳渲染规范，确保 E2 Join 真值完成后可直接无缝接入端到端质量评测。
+- **代表性查询原型（候选）**：计划从 SemCEB Join 中选取覆盖不同关系结构的少量代表题做可控小切片对比，避免结论绑定单一题型：
+  + 有序比较型（如 Q64）
+  + 稀疏适配 / 耗材型（如 Q87）
+  + 一般语义关系 / 跨表连接型（如 Q63 及 1 道 `products ⋈ reviews`）
+
+### 3. 成本与质量计量口径（草案）
+
+- **成本指标（冷/热缓存严格分列，不混用）**：逻辑判定数 $J_2$、物理 HTTP 请求数 $M$、输入 token（区分共享前缀与独立请求）、端到端墙钟延迟 $T$ 与单对均摊耗时；云端单价未核实前 USD 显式记为 `null`。
+- **质量指标（同质量约束下比成本）**：
+  + **内部保真度（立即可测）**：以 P0 独立逐对 `noul` 为参照，衡量各重组/打包方案引入的判定漂移（F1、Recall/FN 率、概率 MAE 与相关系数）。
+  + **端到端对齐（衔接 E2）**：待 E2 的 Qwen3.8-27B Join 真值落盘后，统一回填计算 Precision / Recall / F1 及基数 Q-error。
+
+### 4. 待研究与冻结的开放问题
+
+- [ ] 确定首轮纳入对比的 primitive 方案清单、各方案的精确输入组织（`input` / `instructions` / `criteria` 分工）以及待扫描的分组参数 $k$。
+- [ ] 核验 `gemini-decision-1` 对 `score` 原语及批量 `questions` 计费/延迟的实际接口行为。
+- [ ] 冻结查询子集、切片规模（如 `sf10` / `sf20`）、随机种子、并发度与最大请求预算。
+- [ ] 明确质量约束阈值（例如允许的最高漏检率或与 P0 的最低一致率），用于界定各方案在联合优化器中的合法适用域。
 
 ---
 
@@ -57,7 +102,7 @@
 
 ---
 
-## E3. Decision Model (DM) 全量打分与标注
+## E2 补. 考虑 Decision Model (DM) 全量打分与标注
 
 定位：复用 E2 相同的切片与 (query_id, row_id / pair_id) 主键，对 DM 做一次全量推理，同时保存连续置信度分数 score_DM 与二值判定 pred_DM。
 

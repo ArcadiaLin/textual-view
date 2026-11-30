@@ -6,6 +6,19 @@
 % - 每个条目的 note 写明它支撑本项目的哪个问题、决策或实验。
 % - 新项目从空文献库开始；仅在确认用途后添加条目。
 
+@article{2025-LOTUS,
+  title = {Semantic Operators and Their Optimization: Enabling {LLM}-Based Data Processing with Accuracy Guarantees in {LOTUS}},
+  author = {Patel, Liana and Jha, Siddharth and Pan, Melissa and Gupta, Harshit and Asawa, Parth and Guestrin, Carlos and Zaharia, Matei},
+  journal = {Proceedings of the VLDB Endowment},
+  year = {2025},
+  volume = {18},
+  number = {11},
+  pages = {4171--4184},
+  doi = {10.14778/3749646.3749685},
+  url = {https://www.vldb.org/pvldb/vol18/p4171-patel.pdf},
+  note = {用于核对语义算子的参考语义、semantic join 的物理执行选择与质量约束，支撑本项目对 decision model primitive 多样化下连接执行空间的研究问题；阅读材料采用 VLDB 正式发表版。}
+}
+
 @article{2026-SemStats,
   title = {Bridging the Gap: Cardinality Estimation for Semantic Queries on Unstructured Data},
   author = {Xu, Shihui and Wang, Jiayi and Li, Guoliang},
@@ -82,4 +95,17 @@
   version = {4},
   url = {https://arxiv.org/abs/2301.09633v4},
   note = {支撑 docs/designs/2026-11-23-decision-model-semantic-join-probabilistic-optimization.md 的模型辅助推断及参考样本残差校正背景。}
+}
+
+@article{2026-Abacus,
+  title = {Abacus: A Cost-Based Optimizer for Semantic Operator Systems},
+  author = {Russo, Matthew and Liu, Chunwei and Sudhir, Sivaprasad and Vitagliano, Gerardo and Cafarella, Michael and Kraska, Tim and Madden, Samuel},
+  journal = {Proceedings of the VLDB Endowment},
+  year = {2026},
+  volume = {19},
+  number = {5},
+  pages = {1060--1073},
+  doi = {10.14778/3796195.3796215},
+  url = {https://www.vldb.org/pvldb/vol19/p1060-russo.pdf},
+  note = {用于对照语义查询优化中的算子统计、成本与质量组合、受约束计划选择，支撑本项目关于概率统计如何指导执行策略及最终效用评价的研究问题；精读采用正式发表版。}
 }
