@@ -9,21 +9,25 @@
 ## 一、全局默认约束（所有算子自动继承）
 
 1. **语义与提示词基线**：严格遵循 [提示词基本结构规范](../prompt_structure.md) 的九大模块顺序（`R/E/U/G/P/B/D/O/A`）与 [三维语义查询优化框架](../../discussions/2026-11-30-three-dimensional-semantic-query-optimization.md) 的语义契约 $\mathcal{S}$。
-2. **Baseline 与公平对照口径**：
-   - **DM Baseline**：`prompt_structure.md §3.2` 的逐项/逐对独立 `noul`。每个算子的核心都是**改变一对一对调用 `noul` 的判断单位或执行方式**。
-   - **LLM / Reranker / Embedding Baseline**：见 `prompt_structure.md §3.1 / §3.3 / §3.4`。
-   - **公平对照（Fair Control）**：凡涉及共享输入、前缀缓存、批处理或模型替换的算子，必须设立对应公平对照（如 DM 单 `input` 多 `noul`、LLM 共享前缀双分支、同模型逐项对照），**将工程缓存/批处理收益与算子结构收益严格剥离**。
+2. **Baseline 是机制而非固定单模型（`Model × Mechanism` 对照）**：
+   - 每个参与评测的模型独立运行一次 **Baseline 机制（`B0`）** 与各候选机制（`Fair Control`、`OP-NN`）。
+   - **DM `B0` 机制**：`prompt_structure.md §3.2` 的逐项/逐对独立 `noul`；每个算子的核心都是**改变一对一对调用 `noul` 的判断单位或执行方式**。
+   - **LLM / Reranker / Embedding `B0` 机制**：见 `prompt_structure.md §3.1 / §3.3 / §3.4`。
+   - **公平对照（Fair Control）**：凡涉及共享输入、前缀缓存或批处理的算子，必须在同模型下设立对应公平对照（如 DM 单 `input` 多 `noul`：`Shared-2B`/`Shared-kB`；LLM 共享前缀双分支），**将工程缓存/批处理收益与算子结构收益严格剥离**。
 3. **跨模型覆盖原则**：默认考察四类可用模型结构——**DM**（云端 `gemini-decision-1`、本地 `/srv/models/decision` `Tacit-9B`）、**LLM**（`Qwen3.5-9B` / `Qwen3.8-27B`）、**Reranker**（`Qwen3-Reranker-8B` / `bge-reranker-v2-m3`）、**Embedding**（`Qwen3-Embedding-8B` / `bge-m3`）。原生支持则给完整对齐模板；原生不支持则直述结构边界与合法辅助角色，不强行套用。
-4. **统计与成本口径**：
+4. **统计、成本与同模型 `Tokens / Success` 效率口径**：
    - 质量在多组错误权重 $(L_{\mathrm{FP}}, L_{\mathrm{FN}})$（如均衡 `(1,1)`、高精度 `(5,1)`、高召回 `(1,5)`）下按**基础实体聚簇 Bootstrap** 报告损失差与 95% CI，同步拆解 FP/FN 与校准误差（ECE / Brier / Log-Loss）。
-   - 成本完整入账：包含固定建设/校准/画像成本 $H$、主算子开销、回退率 $r$ 及复核开销；DM API（请求数、输入编码、question 头数）与本地模型（未缓存/缓存 Token、生成 Token、配对墙钟与 GPU 设备秒）分别核算。
+   - **同模型 `Tokens / Success` 与 `Tokens / E[Success Prob]`**：因不同模型的分词器与单 Token 物理代价不可直接对比，Token 效率**仅在同模型跨机制间比较**（将每模型自身 `B0` 标定为 `1.00×`，`< 1.00×` 更优；跨模型仅对比各自相对 `B0` 的无量纲倍率与机制适用域）。须成对报告以下两类指标，防止稀疏查询上“全判负”制造伪节省：
+     - **全项/联合成功效率**：`Tok/CorrEdge`、$\text{Tok}/\mathbb{E}[\text{CorrP}] = \text{Tok}/\sum_e [y_e^* p_e + (1-y_e^*)(1-p_e)]$，以及联合状态算子的 $\text{Tok}/\mathbb{E}[\text{JointP}] = \text{Tok}/\sum q(y^*)$；
+     - **真匹配发现效率**：`Tok/TP`（`TP = 0` 时记为 $\infty$）、$\text{Tok}/\mathbb{E}[\text{TP\_P}] = \text{Tok}/\sum_{e:y_e^*=1} p_e$；多路 Join 额外报告端到端 `Tok/TrueTuple` 与 `Tok/E[TupleP]`。
+   - 完整成本入账：包含固定建设/校准/画像成本 $H$、主算子开销、回退率 $r$ 及复核开销；DM API（请求数、输入编码、question 头数）与本地模型（未缓存/缓存 Token、生成 Token、配对墙钟与 GPU 设备秒）分别核算。
 5. **历史探索处理**：提案文档中的早期探索（如 E07）**不直接继承为已验证结论**；若存在历史运行，仅在末章极简审计其协议偏差并提炼待验证风险线索。
 
 ---
 
 ## 二、单算子文档标准章节骨架
 
-每篇算子文档固定包含以下文头与 6 个章节（无历史探索时可省略第 6 章）。
+每篇算子文档固定包含以下文头与 6 个标准章节（无历史探索或尚未开展 D 集探索时可省略第 6、7 章）。
 
 ### 文头元信息
 
@@ -118,3 +122,11 @@ flowchart TD
 若原提案文档包含早期实验（如 E07/E08）：
 - 用条目极简列出其协议偏差（缺失原语、Prompt 未对齐、功能不完整、校准/基线缺陷），声明**不继承原结论**；
 - 提炼 2–4 条转入下一轮系统实验的**待检验风险线索**。
+
+---
+
+### `## 7. 开发集 D 初步探索实证（可选，非冻结验证）`
+
+在严格隔离验证集 `V` 的前提下，记录本算子在开发集 `D` 上的 `Model × Mechanism` 初步实证（明确标注“非冻结验证”）：
+- 按**同模型分表**报告各机制相对同模型 `B0`（`1.00×`）的 `Tok/CorrEdge`、`Tok/E[CorrP]`、`Tok/E[JointP]`、`Tok/TP`、`Tok/E[TP_P]` 及关键质量/偏置诊断；
+- 总结已证伪假说、已确认的同模型优势区间地图与待进入正式验证的配置。
