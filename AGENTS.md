@@ -2,21 +2,37 @@
 
 ## Project Context
 
-The project is named **semantic query optimization** and studies the optimization
-of semantic queries.
-This research direction is established. Specific research questions, methods,
-evaluation tasks, and the target venue are determined through discussion; consult
-the relevant documents for agreed decisions. The broad direction alone does not
-establish a particular method, system architecture, or experimental conclusion.
-Do not infer a technology stack or research conclusions from the project name.
+The project, **semantic query optimization**, studies how to optimize semantic
+queries at scale using a cost model grounded in the expected utility and error
+loss of final query results, together with execution resource costs. The objective
+is to maximize expected utility under a resource budget, or net expected utility
+when resource costs are converted into utility units explicitly.
 
-Do not carry over the source project's research direction, system design,
-experimental results, or historical decisions.
+The research proceeds by constructing candidate physical operators, measuring
+their conditional errors and execution costs, and identifying where they offer
+an advantage over a fixed baseline. For each operator, establish its task and
+input/output contract, structural assumptions, advantage regions, and failure
+boundaries. Explain why it helps, under what workload and resource conditions,
+and whether those conditions can be predicted from observable or estimated
+information. These findings provide the basis for subsequent optimization
+algorithms that select and compose operators.
 
-This file records the current direction and working rules. Design details agreed
-with the user belong in the relevant documents. Flag conflicts between those
-documents and this file rather than silently overwriting either. Distinguish
-proposals, agreed decisions, and experimental findings.
+Keep the roles of the research elements explicit:
+- Models, interfaces, and their capabilities are given external conditions.
+- Judgment probabilities, conditional error distributions and correlations,
+  fallback rates, and resource consumption are statistics to measure or estimate.
+- Operator selection, composition, information reuse, stopping, and verification
+  are optimization variables.
+- Final-result utility, error loss, and execution costs define the objectives
+  and constraints; local prediction accuracy alone is not the optimization goal.
+
+The research direction is established; particular model formulations and
+optimization algorithms remain subject to design and validation. Consult
+`docs/discussions/2026-11-30-three-dimensional-semantic-query-optimization.md`
+for the research framework, `docs/designs/prompt_structure.md` for comparable
+input organization and token accounting, `docs/designs/operators/` for individual
+operator designs, and experiment records for supporting evidence. Distinguish
+design hypotheses, agreed decisions, and measured findings.
 
 ## Working Principles for Agents
 
@@ -35,6 +51,28 @@ proposals, agreed decisions, and experimental findings.
    fact to obtain favorable results.
 8. Confirm hypotheses, data splits, baselines, metrics, and budgets before formal
    experiments, then freeze the configurations.
+
+## Model Resources and Exploration
+
+Agents should proactively use the available model resources to investigate
+research questions, prototype operators, and test assumptions. Explore different
+models, primitives, and combinations when they can reveal useful quality–cost
+tradeoffs; do not limit candidate designs to the model used by the baseline.
+
+- **Local models**: Models available under `/srv/models`. Inspect the actual
+  inventory and supported interfaces before choosing a model or serving setup.
+- **Online models**: LLMs and the Decision Model accessible through the configured
+  Gemini API key. Use the project's existing API configuration and clients to
+  determine available model IDs and capabilities.
+- **Autonomy**: Within the authorized task and budget, choose and combine these
+  resources without requesting permission for each model call or routine model
+  choice. Use them for exploratory comparisons, representation construction,
+  scoring, verification, and other task-relevant mechanisms.
+- **Experimental consistency**: Resource availability does not override frozen
+  baselines, gold labels, model pools, or budgets. Distinguish exploratory model
+  choices from formal experiments; agree on changes to frozen configurations
+  before applying them. Record model/version, prompts, inference settings, usage,
+  and costs, including representation construction and verification calls.
 
 ## Working Rhythm
 
@@ -58,7 +96,8 @@ the user has already explicitly authorized without asking for confirmation again
 | Path | Purpose |
 |---|---|
 | `docs/discussions/` | Research discussions and comparisons of approaches |
-| `docs/designs/` | Method, system, and evaluation designs |
+| `docs/designs/` | Method, system, evaluation, and prompt designs (including `prompt_structure.md`) |
+| `docs/designs/operators/` | Per-operator detailed design documents (one document per proposed operator) |
 | `docs/experiments/` | Experimental protocols, results, and limitations |
 | `references/` | External material metadata and local copies; see its README |
 | `.agents/skills/` | Single source of truth for project skills |
@@ -67,6 +106,22 @@ the user has already explicitly authorized without asking for confirmation again
 Create `experiments/`, `system/`, `eval/`, or `paper/` when needed; these names do
 not imply existing implementations. Keep external data, models, caches, and run
 outputs local according to `.gitignore`.
+
+## Operator Design and Prompt Conventions
+
+- **Prompt structure reference**: Whenever designing a physical operator or
+  writing model prompt/API calls (LLM, DM, Reranker, or Embedding), consult
+  `docs/designs/prompt_structure.md` first and organize inputs according to its
+  modular prefix structure (`R/E/U/G`, `P/B/D/O`, `A`) so prefix cache reuse
+  and token costs remain directly comparable with the baseline.
+- **Per-operator design documents**: Record detailed operator proposals under
+  `docs/designs/operators/` with **one document per operator**.
+- **Explicit optimization source vs. baseline**: Every operator design document
+  must explicitly state where its optimization over the baseline comes from
+  (e.g., fewer text transmissions of `[D]`, shared prefix cache reuse, fewer
+  forward passes, amortized row-level representation, early exit/pruning, or
+  model/primitive substitution), along with its structural assumptions,
+  fallback path, and failure boundaries.
 
 ## References and Evidence
 
