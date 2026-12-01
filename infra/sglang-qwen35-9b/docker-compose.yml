@@ -1,0 +1,65 @@
+services:
+  sglang-qwen35-9b:
+    # Pin the locally installed SGLang 0.5.18 image.
+    image: lmsysorg/sglang@sha256:9e148f5ac788e856a06166bd6347a831831eb9fcfab4d1770874823a7c29a1a1
+    container_name: sglang-qwen35-9b
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200m"
+        max-file: "3"
+
+    runtime: nvidia
+
+    ports:
+      - "30001:30001"
+
+    volumes:
+      - /srv/models/Qwen3.5-9B:/models/Qwen3.5-9B:ro
+
+    ipc: host
+
+    gpus:
+      - driver: nvidia
+        device_ids: ["1"]
+        capabilities: [gpu]
+
+    command:
+      - python
+      - -m
+      - sglang.launch_server
+      - --model-path
+      - /models/Qwen3.5-9B
+      - --host
+      - 0.0.0.0
+      - --port
+      - "30001"
+      - --tp
+      - "1"
+      - --dtype
+      - bfloat16
+      - --context-length
+      - "32768"
+      - --mem-fraction-static
+      - "0.85"
+      - --max-running-requests
+      - "64"
+      - --served-model-name
+      - qwen3.5-9b
+      - --reasoning-parser
+      - qwen3
+      - --enable-cache-report
+      - --enable-metrics
+
+    environment:
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:30001/health"]
+      interval: 15s
+      timeout: 10s
+      start_period: 10m
+      retries: 3
+
+    restart: unless-stopped
