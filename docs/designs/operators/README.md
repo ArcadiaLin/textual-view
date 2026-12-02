@@ -8,7 +8,7 @@
 
 ## 一、全局默认约束（所有算子自动继承）
 
-1. **语义与提示词基线**：严格遵循 [提示词基本结构规范](../prompt_structure.md) 的九大模块顺序（`R/E/U/G/P/B/D/O/A`）与 [三维语义查询优化框架](../../discussions/2026-11-30-three-dimensional-semantic-query-optimization.md) 的语义契约 $\mathcal{S}$。
+1. **语义与提示词基线**：严格遵循 [提示词基本结构规范](../prompt_structure.md) 的九大模块顺序（`R/E/U/G/P/B/D/O/A`）与 [三维语义查询优化框架](../three-dimensional-semantic-query-optimization.md) 的语义契约 $\mathcal{S}$。
 2. **Baseline 是机制而非固定单模型（`Model × Mechanism` 对照）**：
    - 每个参与评测的模型独立运行一次 **Baseline 机制（`B0`）** 与各候选机制（`Fair Control`、`OP-NN`）。
    - **DM `B0` 机制**：`prompt_structure.md §3.2` 的逐项/逐对独立 `noul`；每个算子的核心都是**改变一对一对调用 `noul` 的判断单位或执行方式**。

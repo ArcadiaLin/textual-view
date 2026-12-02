@@ -1,12 +1,12 @@
 # 语义查询物理算子设计提案汇总
 
-状态说明：本文整理 2026-11-30 讨论形成的一批候选物理算子设计（设计提案，非已验证结论）。每个候选对照总领文档 [三维语义查询优化框架](2026-11-30-three-dimensional-semantic-query-optimization.md) 中的物理算子空间，并与既有探索记录 [语义查询物理优化设计](semantic-join-physical-optimization-design.md) 保持契约一致。
+状态说明：本文整理 2026-11-30 讨论形成的一批候选物理算子设计（设计提案，非已验证结论）。每个候选对照总领文档 [三维语义查询优化框架](../designs/three-dimensional-semantic-query-optimization.md) 中的物理算子空间，并与既有探索记录 [语义查询物理优化设计](semantic-join-physical-optimization-design.md) 保持契约一致。
 
 涉及二元判断的候选沿用同一记号：目标查询谓词为 $P$，语义契约固定为 $\mathcal S$，候选记录或记录对的真实状态为 $Z$，错误代价为 $(L_{\mathrm{FP}}, L_{\mathrm{FN}})$，成本换算系数或预算约束为 $\lambda$ 或 $B$。
 
 ## 设计原则：先确定逻辑任务，再设计执行动作
 
-本文以[总领文档 §2.1](2026-11-30-three-dimensional-semantic-query-optimization.md#211-先定义逻辑语义操作)的六类逻辑算子为任务入口。保留下文 1—22 的编号便于追踪，但这些候选不处于同一层次：有的获取证据，有的建设可复用表示，有的实现执行机制，有的是组合动作的路由策略。只有补齐读出、回退和终止规则后，才是可以与 baseline 比较的完整物理实现。
+本文以[总领文档 §2.1](../designs/three-dimensional-semantic-query-optimization.md#211-算子类别与任务契约)的六类算子类别为任务入口。保留下文 1—22 的编号便于追踪，但这些候选不处于同一层次：有的获取证据，有的建设可复用表示，有的实现执行机制，有的是组合动作的路由策略。只有补齐读出、回退和终止规则后，才是可以与 baseline 比较的完整物理实现。
 
 ### 任务契约与交叉范围
 

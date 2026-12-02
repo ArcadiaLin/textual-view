@@ -28,7 +28,7 @@ Keep the roles of the research elements explicit:
 
 The research direction is established; particular model formulations and
 optimization algorithms remain subject to design and validation. Consult
-`docs/discussions/2026-11-30-three-dimensional-semantic-query-optimization.md`
+`docs/designs/three-dimensional-semantic-query-optimization.md`
 for the research framework, `docs/designs/prompt_structure.md` for comparable
 input organization and token accounting, `docs/designs/operators/` for individual
 operator designs, and experiment records for supporting evidence. Distinguish
