@@ -167,4 +167,20 @@ E07 未独立归档 OP-21 实证脚本。本轮首次在全部 8 个标准三表
 - **准入与回退规则**：
   1. **优先级选型**：在多表连接上始终采用 **`OP21-FanPos`（$\hat{w}_e(\hat{p}_S) \cdot \max(\hat{p}_S, 0.25\cdot\mathbb{I}[\hat{p}_S\ge 0.2])$）** 替代拓扑盲的 `Uncert-Only`；它在相同升级预算下既能削减 `79%` 枢纽假阳性爆炸（`D-star/D-mixed`），又能成倍提升真元组发现效率（`V-star`: `8 vs 0 TP`, `V-mixed`: `2×–1.5× TP`）。
   2. **三项硬准入前提**：(a) **Pass-1 排序有效**：基础模型 $S$ 须为具备基本语义排序能力的小模型（如 `9B` LLM），禁用在细粒度语义连接上退化的 `BGE` 充当度数估计器；(b) **强模型 $L$ 须在子谓词上具备真召回**；(c) **成本阶梯比 $c_L / c_S \ge 3$** 才可在 $\beta \in [0.10, 0.25]$ 上实现端到端净算力压缩（`0.43×–0.60×`）。
-- **可复现产物路径**：`scratch/op21_explore/{specs_d.json,eval_op21.py,eval_op21_v.py}`、`scratch/op21_explore/val_frozen/{frozen_val_manifest.json,eval_v_summary.json}`。
+### 8.4 云端强复核器 `Qwen9B / BGE → gemini-decision-1` 多路 Join 补充验证（$\kappa_{\mathrm{cloud}}=5\times$）
+
+在全部 8 个三表多路 Join 拓扑（`D/V-chain/star/mixed/triangle`）上补齐云端强复核器 `gemini-decision-1` 验证：
+
+| 拓扑（`Qwen9B→CloudDM`） | 机制 (`预算 β`) | 相对 `Uniform-DM` 成本 (`Tok/TP`) | 完整三元组 `F1` (`TP/FP/FN`) | 相对 `Uniform-DM` $\Delta\mathcal{L}_{(1,1)}$ [95% CI] | 关键对比 |
+|---|---|---:|---:|---:|---|
+| `D-star` | `Uniform-DM` / `Uniform-9B` | `1.00×` / `0.17×` | `0.154 (1/6/5)` / `0.000 (0/242/6)` | `+0.0000` / `+0.0328` | `9B` 制造 `242` 条假三元组 |
+| `D-star` | `UncOnly(10%)` / `OraFan(10%)` / **`FanPos(10%)`** | `0.27×` / `0.30×` / **`0.27×`** | `FP=145` / `FP=105` / **`FP=39`** | `+0.0193` / `+0.0139` / **`+0.0047`** | **较 `UncOnly` 削减 73% 假元组**，胜过真实度数 `OraFan` |
+| `D-star` | `UncOnly(25%)` / **`FanPos(25%)`** | `0.45×` / **`0.43×`** | `FP=70` / **`FP=6`** (=Full DM) | `+0.0090` / **`+0.0001 [+0,+0.0004]`** | **以 `0.43×` 云端成本将 FP 压至与 Full DM 完全一致** |
+| `D-mixed` | `UncOnly(10%)` / `OraFan(10%)` / **`FanPos(10%)`** | `0.27×` / `0.28×` / **`0.27×`** | `FP=118` / `FP=55` / **`FP=21`** | `+0.0222` / `+0.0103` / **`+0.0039`** | **较 `UncOnly` 削减 82% 假元组** |
+| `D-mixed` | `UncOnly(25%)` / **`FanPos(25%)`** | `0.42×` / **`0.44×`** | `FP=30` / **`FP=0`** (=Full DM) | `+0.0056` / **`+0.0000 [0,0]`** | **零假元组完全追平 Full DM，省 56% 云端算力** |
+| `V-star` | `UncOnly(25%)` / `OraFan(25%)` / **`FanPos(25%)`** | `0.48×` / `0.41×` / **`0.45×`** | `0/0/21` / `0/0/21` / **`1/3/20 (F1 0.080)`** | `+0.0000` / `+0.0000` / `+0.0001` | 唯一发现真三元组（`BGE→DM` 全 0 TP，确认禁用 BGE） |
+| `V-mixed` | `Uniform-DM` / `UncOnly(25%)` / **`FanPos(25%)`** | `1.00×` / `0.38×` / **`0.41×`** (`TP 0.41×`) | `0.400(1/0/3)` / `0.000(0/0/4)` / **`0.400(1/0/3)`** | `+0.0000` / `+0.0001` / **`+0.0000 [0,0]`** | **`FanPos` 100% 召回 Full DM 真元组（`UncOnly 0 TP`）** |
+
+- **云端核心补充结论**：`OP21-FanPos` 在云端高价复核器（`5×`）下收益进一步放大——在 `D-star/D-mixed` 上以 `0.27×–0.44×` 成本削减 **`73%–100%`** 的假三元组爆炸，并在未见 `V-mixed` 上以 **`0.41×`** 云端成本 `100%` 恢复 `Uniform-DM` 全部真三元组（同时 `UncOnly` 与 `Random` 均为 `0 TP`）；`BGE → CloudDM` 仍因首遍排序失效全盘 `0 TP`，确认 Pass-1 禁用 BGE。
+
+- **可复现产物路径**：`scratch/op21_explore/{specs_d.json,eval_op21.py,eval_op21_v.py,eval_op21_cloud.py}`、`scratch/op21_explore/val_frozen/{frozen_val_manifest.json,eval_v_summary.json}`。

@@ -163,4 +163,18 @@ E07 未独立归档 OP-22 实证脚本。本轮首次在 6 道覆盖词法、数
   1. **稀疏查询与未见谓词默认退化回 `OP-20`**：当查询稀疏（$\pi_0 \le 10\%$）或缺乏历史标签训练词法分类器时，2×2 异构路由不会超越单代理 `OP-20-Branch`（第二代理坍缩为常量或白付 BGE 费用）。
   2. **仅限 `V-record` 中高基率词法任务启用 `OP22-CPU+9B`**：当且仅当历史标签支持折外（OOF）拟合出具备非平凡正类召回的**零 GPU 成本 `CPU-Lex` 代理**且与主小模型 `9B` 误差正交（如 `Q044`）时，启用 `OP22-CPU+9B` 进一步削减约 `8%` 强模型升级量（`0.76× → 0.68×`），且**严禁使用折内预测拟合路由表**。
   3. **硬禁用组合**：禁止启用付费第二神经代理 `OP22-BGE+9B`（全场景不回本）及同构多采 `Homo-9B×2`（`2.00×` 底费 + 高共盲率）。
-- **可复现产物路径**：`scratch/op22_explore/{specs_d.json,eval_op22.py,eval_op22_v.py}`、`scratch/op22_explore/val_frozen/{frozen_val_manifest.json,frozen_cpu_models.pkl,eval_v_summary.json}`。
+### 8.4 云端强裁判 `CPU+9B / BGE+9B → gemini-decision-1` 补充验证（$\kappa_{\mathrm{cloud}}=5\times$）
+
+将复核强模型替换为云端 `gemini-decision-1`（`D_cal` 折外拟合路由表前瞻验证 `V-record`，`V-query` 采用零金标签 `Probe64`）：
+
+| 集合 · 查询 (`Loss`) | 机制 (`动作`) | `Esc%` | `Tok/L` (`T/Cor` · `T/TP`) | `F1` (`FP/FN`) | $\Delta\mathrm{NetR}$ vs `CloudDM` [95% CI] |
+|---|---|---:|---:|---:|---:|
+| `V-rec · Q044 (1,1)` | `OP20-9B (ESC/ESC)` / `Homo-9B×2` | `100%` | `1.16×` / `1.32×` | `0.800 (6/13)` | `+0.020` / `+0.040` |
+| `V-rec · Q044 (1,1)` | `Logit-Unc (63.5%)` / **`OP22-CPU+9B (C0/ESC/ESC/ESC)`** | `63.5%` | `0.80×` / **`0.81×`** (`T/Cor 0.84×`) | `0.634(FP=33)` / **`0.705(FP=6)`** | `+0.105` / **`+0.011 [-0.014,+0.036]`** |
+| `V-rec · Q044 (1,1)` | `OP22-BGE+9B` | `100%` | `1.17×` | `0.800` | `+0.021`（不回本） |
+| `V-rec · Q028 (1,1)` | **`OP20-9B (C0/ESC)`** / `OP22-CPU+9B` / `OP22-BGE+9B` | `1.0% / 0% / 0.5%` | **`0.19×`** / `0.18×(FN=1)` / `0.19×(FN=1)` | **`1.000`** / `0.000` / `0.000` | **`-0.092`** / `-0.088` / `-0.086`（极稀疏题 `OP-20` 更稳） |
+| `V-qry · Q045/Q034/Q098 (1,1)` | `OP20-P64` vs `OP22-CPU+9B` vs `OP22-BGE+9B` | 同 `OP-20` (`13–32%`) | `0.36–0.50×`（等价退化） | 同 `OP-20`（`BGE` 多付税且 `Q045 F1 0.57→0.52`） | **`OP22-CPU+9B` 与 `OP-20` 等价，`BGE+9B` 全面劣势** |
+
+- **云端核心补充结论**：在云端强裁判下，OP-22 的定位与本地实证高度一致——仅在**中高基率词法矛盾查询（`Q044`）的 `V-record` 离线场景**下，`OP22-CPU+9B` 能借零成本 TF-IDF 剔除一致阴性格将云端升级率从 `100%` 砍至 **`63.5%`**（`0.81×` vs `OP-20 1.16×`，并大幅压制同预算 `Logit-Unc` 的 `33→6 FP`）；在极稀疏与未见谓词上自动退化或略逊于 `OP-20`，**`OP22-BGE+9B` 与 `Homo-9B×2` 在云端亦确认淘汰**。
+
+- **可复现产物路径**：`scratch/op22_explore/{specs_d.json,eval_op22.py,eval_op22_v.py,eval_op22_cloud.py}`、`scratch/op22_explore/val_frozen/{frozen_val_manifest.json,frozen_cpu_models.pkl,eval_v_summary.json}`。
